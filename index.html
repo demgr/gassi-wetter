@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gassi-Wetter</title>
+<meta name="theme-color" content="#edf0ea">
+<meta name="apple-mobile-web-app-title" content="Gassi-Wetter">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="Stundengenauer Gassi-Index für Deinen Hund, mit Rundstrecke und Ideen für Nasenarbeit.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315201a'/%3E%3Cellipse cx='32' cy='42' rx='13' ry='11' fill='%232e8b57'/%3E%3Cellipse cx='17' cy='27' rx='6' ry='8' fill='%232e8b57'/%3E%3Cellipse cx='47' cy='27' rx='6' ry='8' fill='%232e8b57'/%3E%3Cellipse cx='27' cy='18' rx='6' ry='8' fill='%232e8b57'/%3E%3Cellipse cx='40' cy='18' rx='6' ry='8' fill='%232e8b57'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315201a'/%3E%3Cellipse cx='32' cy='42' rx='13' ry='11' fill='%232e8b57'/%3E%3Cellipse cx='17' cy='27' rx='6' ry='8' fill='%232e8b57'/%3E%3Cellipse cx='47' cy='27' rx='6' ry='8' fill='%232e8b57'/%3E%3Cellipse cx='27' cy='18' rx='6' ry='8' fill='%232e8b57'/%3E%3Cellipse cx='40' cy='18' rx='6' ry='8' fill='%232e8b57'/%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+  :root{
+    --ink:#15201a; --ink-soft:#4a5a50; --paper:#edf0ea; --card:#ffffff; --line:#d6ddd3;
+    --cobalt:#27508f; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--paper);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:940px;margin:0 auto;padding:28px 18px 64px}
+  h1,h2,h3{font-family:"Bricolage Grotesque","IBM Plex Sans",sans-serif;margin:0;letter-spacing:-.02em}
+  h1{font-size:clamp(30px,6vw,46px);font-weight:800;line-height:1.02}
+  h2{font-size:20px;font-weight:700;margin-bottom:4px}
+  h3{font-size:15px;font-weight:700;margin:0}
+  p{margin:0}
+  .sub{color:var(--ink-soft);font-size:14px;margin-top:6px}
+  .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+
+  .search{display:flex;gap:8px;margin:22px 0 8px;flex-wrap:wrap}
+  input[type=text],select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+  input[type=text]{flex:1;min-width:200px}
+  input:focus,select:focus,button:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px}
+  button{font:inherit;font-weight:600;cursor:pointer;border-radius:10px;border:1px solid var(--cobalt);background:var(--cobalt);color:#fff;padding:11px 18px}
+  button.ghost{background:transparent;color:var(--cobalt)}
+  button:hover{filter:brightness(1.08)}
+  .hits{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+  .hit{font-size:13px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:500}
+  .hit:hover{border-color:var(--cobalt);color:var(--cobalt)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-top:16px}
+
+  .now{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:2px}
+  .now .temp{font-family:"Bricolage Grotesque",sans-serif;font-size:44px;font-weight:800;line-height:1}
+  .badge{display:inline-block;padding:5px 12px;border-radius:999px;color:#fff;font-size:13px;font-weight:600}
+  .verdict{font-size:15px;margin-top:10px}
+  .verdict strong{font-weight:600}
+
+  .band{display:flex;gap:2px;margin-top:18px;height:74px}
+  .col{flex:1;border-radius:4px;position:relative;cursor:pointer;border:0;padding:0;display:flex;align-items:flex-start;justify-content:center;min-width:0}
+  .col span{font-family:"IBM Plex Mono",monospace;font-size:10px;color:#fff;padding-top:5px;opacity:.92}
+  .col.sel{outline:2px solid var(--ink);outline-offset:2px}
+  .col.past{opacity:.28}
+  .ticks{display:flex;gap:2px;margin-top:6px}
+  .tick{flex:1;text-align:center;font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-soft);min-width:0}
+  .window{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--paper);display:flex;gap:10px;align-items:flex-start;font-size:14px}
+  .window b{font-weight:600}
+
+  .factors{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+  .f{border-top:2px solid var(--line);padding-top:8px}
+  .f .k{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+  .f .v{font-size:17px;font-weight:600;margin-top:2px}
+  .f .n{font-size:12px;color:var(--ink-soft)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:14px}
+  label{display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:5px}
+  .grid input,.grid select{width:100%}
+
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:12px;color:var(--ink-soft)}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+  /* Tage */
+  .days{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;margin-top:14px}
+  .day{border:1px solid var(--line);border-radius:11px;padding:12px 10px;text-align:left;background:var(--card);cursor:pointer;font:inherit;color:var(--ink)}
+  .day:hover{border-color:var(--cobalt)}
+  .day .wd{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+  .day .ico{font-size:22px;line-height:1.3}
+  .day .tt{font-weight:600;font-size:15px}
+  .day .tt em{font-style:normal;color:var(--ink-soft);font-weight:400}
+  .day .bar{height:6px;border-radius:3px;margin:8px 0 6px}
+  .day .win{font-size:12px;color:var(--ink-soft);line-height:1.35}
+
+  /* Ideen */
+  .ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px}
+  .idea{border:1px solid var(--line);border-radius:11px;padding:14px}
+  .idea .tag{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:3px 8px;border-radius:999px;margin-bottom:8px;color:#fff}
+  .idea p{font-size:14px;color:var(--ink-soft);margin-top:6px}
+  .idea .dur{font-family:"IBM Plex Mono",monospace;font-size:12px;margin-top:9px;color:var(--ink)}
+
+  /* Karte */
+  #map{height:380px;border-radius:11px;margin-top:14px;border:1px solid var(--line);z-index:0}
+  .mapctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  input[type=range]{flex:1;min-width:160px;accent-color:var(--cobalt)}
+  .places{margin-top:12px;font-size:14px}
+  .place{display:flex;gap:9px;padding:7px 0;border-bottom:1px solid var(--line);align-items:baseline}
+  .place i{width:10px;height:10px;border-radius:3px;flex:none;position:relative;top:3px}
+  .place .d{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink-soft);white-space:nowrap}
+
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+  td{padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  td:first-child{font-family:"IBM Plex Mono",monospace;font-size:13px;width:44%;color:var(--ink-soft)}
+
+  .cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:640px){
+    .cols2{grid-template-columns:1fr}
+    .col span{display:none}
+    .band{height:58px}
+    #map{height:300px}
+  }
+  footer{margin-top:28px;font-size:12px;color:var(--ink-soft)}
+  footer a{color:var(--cobalt)}
+  .err{color:#a32020;font-size:14px;margin-top:10px}
+  .empty{color:var(--ink-soft);font-size:15px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">Wetter für Hunde</div>
+  <h1 id="head">Wann könnt ihr raus?</h1>
+  <p class="sub">Stundengenauer Gassi-Index aus Temperatur, Bodenhitze, Wind und Luftqualität. Dazu passende Ideen für Nasenarbeit und Dummytraining.</p>
+
+  <div class="search">
+    <input type="text" id="q" placeholder="Ort suchen, z. B. Andechs" autocomplete="off">
+    <button id="go">Suchen</button>
+    <button id="geo" class="ghost" type="button">Mein Standort</button>
+    <button id="unit" class="ghost" type="button" title="Einheit wechseln">°C</button>
+  </div>
+  <div class="hits" id="hits"></div>
+  <div class="err" id="err"></div>
+
+  <div class="card" id="main">
+    <p class="empty">Gib oben einen Ort ein. Dann rechne ich den Tag durch.</p>
+  </div>
+
+  <div class="card" id="detail" hidden></div>
+
+  <div class="card" id="ideasCard" hidden>
+    <h2>Was ihr jetzt machen könnt</h2>
+    <p class="sub" id="ideasHint"></p>
+    <div class="ideas" id="ideas"></div>
+  </div>
+
+  <div class="card" id="daysCard" hidden>
+    <h2>Die nächsten Tage</h2>
+    <p class="sub">Der Balken zeigt, wie der Tag insgesamt läuft. Darunter steht das beste Fenster. Klick auf einen Tag wechselt die Stundenansicht oben.</p>
+    <div class="days" id="days"></div>
+  </div>
+
+  <div class="card">
+    <h2>Dein Hund</h2>
+    <p class="sub">Die Rasse verschiebt die Schwellen. Ein Mops verträgt Hitze anders als ein Husky, ein Corgi läuft näher am heißen Asphalt.</p>
+    <div class="grid">
+      <div>
+        <label for="dname">Name</label>
+        <input type="text" id="dname" placeholder="Bello">
+      </div>
+      <div>
+        <label for="dbreed">Rasse</label>
+        <select id="dbreed"></select>
+      </div>
+      <div>
+        <label for="dage">Alter</label>
+        <select id="dage">
+          <option value="adult" selected>Erwachsen</option>
+          <option value="puppy">Welpe</option>
+          <option value="senior">Senior</option>
+        </select>
+      </div>
+      <div>
+        <label for="dbuild">Statur</label>
+        <select id="dbuild">
+          <option value="normal" selected>Normal</option>
+          <option value="lean">Schlank</option>
+          <option value="heavy">Übergewichtig</option>
+        </select>
+      </div>
+      <div>
+        <label for="dlevel">Trainingsstand</label>
+        <select id="dlevel">
+          <option value="beginner">Anfänger</option>
+          <option value="mid" selected>Fortgeschritten</option>
+          <option value="pro">Sicher im Team</option>
+        </select>
+      </div>
+    </div>
+    <p class="sub" id="breedNote"></p>
+  </div>
+
+  <div class="card" id="mapCard" hidden>
+    <h2>Wo ihr hin könnt</h2>
+    <p class="sub" id="mapHint">Grünflächen, Wald, Wasser und Hundewiesen im Umkreis. Der Radius entspricht dem halben Weg, damit ihr auch zurückkommt. Nach dem Verschieben lädst Du die Orte neu.</p>
+    <div class="mapctl">
+      <span style="font-size:14px;white-space:nowrap">Runde <b id="minLbl">45</b> min</span>
+      <input type="range" id="mins" min="10" max="150" step="5" value="45">
+      <button id="reload" class="ghost" type="button">Umkreis neu laden</button>
+    </div>
+    <div class="mapctl" style="margin-top:10px">
+      <button id="route" type="button">Runde vorschlagen</button>
+      <button id="route2" class="ghost" type="button">Andere Runde</button>
+      <span class="sub" id="routeInfo" style="margin:0"></span>
+    </div>
+    <div id="map"></div>
+    <div class="places" id="places"></div>
+  </div>
+
+  <div class="card" id="shareCard" hidden>
+    <h2>Stand teilen</h2>
+    <p class="sub">Der Link enthält Ort, Hund, Einheit und Rundenlänge. Wer ihn öffnet, landet direkt hier.</p>
+    <div class="mapctl">
+      <input type="text" id="shareUrl" readonly style="flex:1;min-width:220px;font-family:'IBM Plex Mono',monospace;font-size:12px">
+      <button id="shareBtn" type="button">Kopieren</button>
+    </div>
+    <p class="sub" id="shareNote"></p>
+  </div>
+
+  <div class="cols2">
+    <div class="card">
+      <h2>Pfotencheck Asphalt</h2>
+      <p class="sub">Asphalt in der Sonne wird 20 bis 30 Grad heißer als die Luft.</p>
+      <table>
+        <tr><td>bis 41 °C / 105 °F</td><td>Angenehm</td></tr>
+        <tr><td>46 bis 52 °C / 115 bis 125 °F</td><td>Heiß. Gras und Schatten wählen</td></tr>
+        <tr><td>ab 52 °C / 125 °F</td><td>Verbrennt Ballen in etwa 60 Sekunden</td></tr>
+      </table>
+      <p class="sub" style="margin-top:12px">Gegenprobe: Handrücken 7 Sekunden auf den Belag. Hältst Du es nicht aus, hält Dein Hund es auch nicht aus.</p>
+    </div>
+    <div class="card">
+      <h2>Pollen</h2>
+      <p class="sub">Belastung für die gewählte Region, ausgewählte Stunde.</p>
+      <div id="pollen"><p class="empty" style="margin-top:10px">Noch keine Daten.</p></div>
+    </div>
+  </div>
+
+  <footer>
+    Wetter und Luftqualität von <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>.
+    Karte und Orte von <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> über Overpass.
+    Orientierung, keine tierärztliche Beratung. Bei Verdacht auf Hitzschlag sofort zum Tierarzt.
+  </footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  var BANDS = [
+    {min:80, name:"Sicher",   color:"#2e8b57"},
+    {min:65, name:"Gut",      color:"#7ba428"},
+    {min:45, name:"Vorsicht", color:"#e0a020"},
+    {min:25, name:"Riskant",  color:"#d2601a"},
+    {min:-999, name:"Gefahr", color:"#a32020"}
+  ];
+  function bandOf(s){ for(var i=0;i<BANDS.length;i++){ if(s>=BANDS[i].min) return BANDS[i]; } return BANDS[4]; }
+
+  var CAT = {
+    dog:   {label:"Hundewiese",  color:"#d2601a"},
+    park:  {label:"Park",        color:"#7ba428"},
+    wood:  {label:"Wald",        color:"#2e8b57"},
+    water: {label:"Wasser",      color:"#27508f"},
+    res:   {label:"Schutzgebiet",color:"#8a6d3b"}
+  };
+
+  var state = { place:null, lat:null, lon:null, hours:[], nowIdx:0, sel:0, viewDay:null, places:[], map:null, layer:null, circle:null };
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function hh(h){ return (h<10?"0":"")+h; }
+
+  /* ---------- Einheiten ---------- */
+  var UNIT = "C";
+  function tv(c){ return UNIT==="F" ? Math.round(c*9/5+32) : Math.round(c); }
+  function us(){ return UNIT==="F" ? "°F" : "°C"; }
+
+  /* ---------- Hundeprofil ---------- */
+  /* Rassen: b = Kurznasigkeit 0 bis 3, c = Fell 0 kurz 1 mittel 2 dicht,
+     s = Größe, l = kurzbeinig (näher am heißen Boden), k = kältefest */
+  var BREEDS = [
+    {n:"Mischling klein",             b:0,c:1,s:"s",l:0,k:0},
+    {n:"Mischling mittel",            b:0,c:1,s:"m",l:0,k:0},
+    {n:"Mischling groß",              b:0,c:1,s:"l",l:0,k:0},
+    {n:"Airedale Terrier",            b:0,c:1,s:"l",l:0,k:0},
+    {n:"Akita",                       b:0,c:2,s:"l",l:0,k:1},
+    {n:"Alaskan Malamute",            b:0,c:2,s:"l",l:0,k:1},
+    {n:"American Staffordshire",      b:1,c:0,s:"l",l:0,k:0},
+    {n:"Australian Shepherd",         b:0,c:2,s:"m",l:0,k:0},
+    {n:"Basset Hound",                b:1,c:0,s:"m",l:1,k:0},
+    {n:"Beagle",                      b:0,c:0,s:"m",l:0,k:0},
+    {n:"Berner Sennenhund",           b:0,c:2,s:"l",l:0,k:1},
+    {n:"Bernhardiner",                b:1,c:2,s:"l",l:0,k:1},
+    {n:"Bichon Frisé",                b:0,c:2,s:"s",l:0,k:0},
+    {n:"Bloodhound",                  b:0,c:0,s:"l",l:0,k:0},
+    {n:"Border Collie",               b:0,c:1,s:"m",l:0,k:0},
+    {n:"Border Terrier",              b:0,c:1,s:"s",l:0,k:0},
+    {n:"Boston Terrier",              b:3,c:0,s:"s",l:0,k:0},
+    {n:"Boxer",                       b:2,c:0,s:"l",l:0,k:0},
+    {n:"Bracco Italiano",              b:0,c:0,s:"l",l:0,k:0},
+    {n:"Bullterrier",                 b:1,c:0,s:"m",l:0,k:0},
+    {n:"Cane Corso",                  b:2,c:0,s:"l",l:0,k:0},
+    {n:"Cavalier King Charles",       b:1,c:1,s:"s",l:0,k:0},
+    {n:"Chihuahua",                   b:1,c:0,s:"s",l:0,k:0},
+    {n:"Chow Chow",                   b:2,c:2,s:"m",l:0,k:1},
+    {n:"Cocker Spaniel",              b:0,c:1,s:"m",l:0,k:0},
+    {n:"Collie Langhaar",             b:0,c:2,s:"l",l:0,k:1},
+    {n:"Dackel",                      b:0,c:0,s:"s",l:1,k:0},
+    {n:"Dalmatiner",                  b:0,c:0,s:"l",l:0,k:0},
+    {n:"Deutsch Drahthaar",           b:0,c:1,s:"l",l:0,k:0},
+    {n:"Deutsch Kurzhaar",            b:0,c:0,s:"l",l:0,k:0},
+    {n:"Deutsche Dogge",              b:1,c:0,s:"l",l:0,k:0},
+    {n:"Deutscher Schäferhund",       b:0,c:2,s:"l",l:0,k:0},
+    {n:"Dobermann",                   b:0,c:0,s:"l",l:0,k:0},
+    {n:"Englische Bulldogge",         b:3,c:0,s:"m",l:1,k:0},
+    {n:"English Springer Spaniel",    b:0,c:1,s:"m",l:0,k:0},
+    {n:"Eurasier",                    b:0,c:2,s:"m",l:0,k:1},
+    {n:"Foxterrier",                  b:0,c:0,s:"s",l:0,k:0},
+    {n:"Französische Bulldogge",      b:3,c:0,s:"s",l:1,k:0},
+    {n:"Galgo Español",               b:0,c:0,s:"m",l:0,k:0},
+    {n:"Golden Retriever",            b:0,c:2,s:"l",l:0,k:0},
+    {n:"Greyhound",                   b:0,c:0,s:"l",l:0,k:0},
+    {n:"Großpudel",                   b:0,c:2,s:"l",l:0,k:0},
+    {n:"Havaneser",                   b:0,c:2,s:"s",l:0,k:0},
+    {n:"Hovawart",                    b:0,c:2,s:"l",l:0,k:1},
+    {n:"Irish Setter",                b:0,c:1,s:"l",l:0,k:0},
+    {n:"Jack Russell Terrier",        b:0,c:0,s:"s",l:1,k:0},
+    {n:"Kangal",                      b:0,c:1,s:"l",l:0,k:1},
+    {n:"Labrador Retriever",          b:0,c:1,s:"l",l:0,k:0},
+    {n:"Leonberger",                  b:0,c:2,s:"l",l:0,k:1},
+    {n:"Magyar Vizsla",               b:0,c:0,s:"l",l:0,k:0},
+    {n:"Malteser",                    b:0,c:1,s:"s",l:0,k:0},
+    {n:"Mastiff",                     b:2,c:0,s:"l",l:0,k:0},
+    {n:"Mops",                        b:3,c:0,s:"s",l:1,k:0},
+    {n:"Münsterländer",               b:0,c:1,s:"l",l:0,k:0},
+    {n:"Neufundländer",               b:0,c:2,s:"l",l:0,k:1},
+    {n:"Parson Russell Terrier",      b:0,c:0,s:"s",l:0,k:0},
+    {n:"Pekingese",                   b:3,c:2,s:"s",l:1,k:0},
+    {n:"Podenco",                     b:0,c:0,s:"m",l:0,k:0},
+    {n:"Pointer",                     b:0,c:0,s:"l",l:0,k:0},
+    {n:"Rhodesian Ridgeback",         b:0,c:0,s:"l",l:0,k:0},
+    {n:"Riesenschnauzer",             b:0,c:1,s:"l",l:0,k:0},
+    {n:"Rottweiler",                  b:1,c:0,s:"l",l:0,k:0},
+    {n:"Samojede",                    b:0,c:2,s:"m",l:0,k:1},
+    {n:"Schnauzer mittel",            b:0,c:1,s:"m",l:0,k:0},
+    {n:"Scottish Terrier",            b:0,c:1,s:"s",l:1,k:0},
+    {n:"Shetland Sheepdog",           b:0,c:2,s:"s",l:0,k:0},
+    {n:"Shiba Inu",                   b:0,c:2,s:"s",l:0,k:1},
+    {n:"Shih Tzu",                    b:2,c:2,s:"s",l:1,k:0},
+    {n:"Siberian Husky",              b:0,c:2,s:"m",l:0,k:1},
+    {n:"Staffordshire Bullterrier",   b:1,c:0,s:"m",l:0,k:0},
+    {n:"Weimaraner",                  b:0,c:0,s:"l",l:0,k:0},
+    {n:"Welsh Corgi Cardigan",        b:0,c:2,s:"m",l:1,k:0},
+    {n:"Welsh Corgi Pembroke",        b:0,c:2,s:"m",l:1,k:0},
+    {n:"West Highland White Terrier", b:0,c:1,s:"s",l:1,k:0},
+    {n:"Whippet",                     b:0,c:0,s:"m",l:0,k:0},
+    {n:"Yorkshire Terrier",           b:0,c:1,s:"s",l:0,k:0},
+    {n:"Zwergpudel",                  b:0,c:2,s:"s",l:0,k:0},
+    {n:"Zwergschnauzer",              b:0,c:1,s:"s",l:0,k:0}
+  ];
+
+  function breed(){
+    var i = parseInt($("dbreed").value,10);
+    return BREEDS[isNaN(i)?1:i];
+  }
+
+  function dog(){
+    var r = breed(), ag = $("dage").value, bd = $("dbuild").value;
+    var coatHeat = [0, 0.8, 2.0][r.c], coatCold = [3.2, 1.6, 0][r.c];
+    var heat = r.b*2 + coatHeat + (r.s==="l"?1:0) + (r.k?1:0);
+    var cold = coatCold + (r.s==="s"?2.5:0) - (r.k?4:0);
+    if(ag==="puppy"){ heat+=2; cold+=2.5; }
+    if(ag==="senior"){ heat+=2; cold+=2.5; }
+    if(bd==="heavy") heat+=2.5;
+    if(bd==="lean") cold+=1.5;
+    var ground = 1 + (r.l?0.25:0) + (r.s==="s"?0.15:0);
+    return { name:($("dname").value||"").trim(), breed:r.n, brachy:r.b, size:r.s, low:!!r.l, coat:r.c, hardy:!!r.k,
+             age:ag, build:bd, level:$("dlevel").value, heat:heat, cold:cold, ground:ground };
+  }
+
+  function fillBreeds(){
+    var sel = $("dbreed"), html = "";
+    BREEDS.forEach(function(r,i){ html += '<option value="'+i+'"'+(i===1?" selected":"")+'>'+r.n+'</option>'; });
+    sel.innerHTML = html;
+  }
+
+  /* ---------- Bewertung ---------- */
+  function seg(x,a,b,pa,pb){ return pa + (x-a)/(b-a)*(pb-pa); }
+
+  function scoreHour(h, d){
+    var pen = {};
+    var humid = h.temp>=18 ? Math.max(0,(h.rh-65)/12) : 0;
+    var effT = h.app + d.heat + humid;
+    var pH = 0;
+    if(effT<=17) pH=0;
+    else if(effT<=21) pH=seg(effT,17,21,0,10);
+    else if(effT<=25) pH=seg(effT,21,25,10,28);
+    else if(effT<=28) pH=seg(effT,25,28,28,52);
+    else if(effT<=31) pH=seg(effT,28,31,52,78);
+    else pH=Math.min(100,78+(effT-31)*5);
+    pen.hitze = {p:pH, label:"Hitze", val:tv(effT)+" "+us()+" gefühlt für "+(d.name||"Deinen Hund")};
+
+    var effC = h.app - d.cold;
+    var pC = 0;
+    if(effC>=5) pC=0;
+    else if(effC>=-2) pC=seg(effC,5,-2,0,8);
+    else if(effC>=-10) pC=seg(effC,-2,-10,8,28);
+    else if(effC>=-18) pC=seg(effC,-10,-18,28,55);
+    else pC=Math.min(90,55+(-18-effC)*2);
+    pen.kaelte = {p:pC, label:"Kälte", val:tv(effC)+" "+us()+" gefühlt für "+(d.name||"Deinen Hund")};
+
+    var pav = h.temp + (h.rad||0)/900*28;
+    var pP = 0;
+    if(pav<=41) pP=0;
+    else if(pav<=46) pP=seg(pav,41,46,0,12);
+    else if(pav<=52) pP=seg(pav,46,52,12,38);
+    else pP=Math.min(75,seg(pav,52,62,38,70));
+    pP *= (d.ground||1);
+    pen.boden = {p:pP, label:"Boden", val:tv(pav)+" "+us()+" Asphalt in der Sonne"};
+
+    var aqi = h.aqi, pA = 0;
+    if(aqi==null) pA=0;
+    else if(aqi<=40) pA=0;
+    else if(aqi<=60) pA=seg(aqi,40,60,0,8);
+    else if(aqi<=80) pA=seg(aqi,60,80,8,20);
+    else if(aqi<=100) pA=seg(aqi,80,100,20,35);
+    else pA=45;
+    pen.luft = {p:pA, label:"Luft", val: aqi==null ? "keine Daten" : "AQI "+Math.round(aqi)};
+
+    var g = h.gust||h.wind, pW = 0;
+    if(g<=35) pW=0;
+    else if(g<=50) pW=seg(g,35,50,0,10);
+    else if(g<=70) pW=seg(g,50,70,10,28);
+    else pW=35;
+    pen.wind = {p:pW, label:"Wind", val:Math.round(g)+" km/h Böen"};
+
+    var pR = 0, rl = "trocken";
+    if(h.code>=95){ pR=60; rl="Gewitter"; }
+    else if(h.prec>=4){ pR=12; rl="starker Regen"; }
+    else if(h.prec>=1){ pR=6; rl="Regen"; }
+    else if(h.prec>0.1){ pR=2; rl="leichter Regen"; }
+    if(h.code<95 && h.temp<8) pR*=2.2;
+    pen.regen = {p:pR, label:"Niederschlag", val:rl};
+
+    var all = [pH,pC,pP,pA,pW,pR].sort(function(a,b){ return b-a; });
+    var total = Math.min(100, all[0] + 0.45*all[1] + 0.25*(all[2]+all[3]+all[4]+all[5]));
+    var score = Math.max(0, Math.round(100-total));
+    return {score:score, pen:pen, effT:effT, effC:effC, pav:pav};
+  }
+
+  function minutes(score, d){
+    var m;
+    if(score>=80) m=75; else if(score>=65) m=45; else if(score>=45) m=25; else if(score>=25) m=12; else m=5;
+    if(d.age==="puppy") m=Math.min(m,25);
+    if(d.age==="senior") m=Math.min(m,45);
+    if(d.brachy>=2 && score<65) m=Math.min(m,12);
+    return m;
+  }
+
+  function topReasons(pen){
+    var a=[];
+    for(var k in pen){ if(pen[k].p>6) a.push(pen[k]); }
+    a.sort(function(x,y){ return y.p-x.p; });
+    return a.slice(0,2);
+  }
+
+  /* Nasenwetter: wie gut hält und transportiert die Luft Geruch */
+  function noseScore(h){
+    var s = 50;
+    s += Math.max(-10, Math.min(25, (h.rh-50)/50*25));
+    s -= Math.max(0, Math.min(32, (h.gust-10)/40*32));
+    if(h.temp<=15) s += 15; else if(h.temp<=22) s += 5; else if(h.temp>25) s -= 15;
+    if(h.rad>600) s -= 10;
+    if(h.prec>0.1 && h.prec<2) s += 8;
+    if(h.prec>=5) s -= 12;
+    if(h.code>=95) s -= 25;
+    return Math.max(0, Math.min(100, Math.round(s)));
+  }
+  function noseWord(n){ return n>=75?"sehr gut":(n>=60?"gut":(n>=45?"brauchbar":(n>=30?"schwierig":"schlecht"))); }
+
+  var WMO = {0:["klar","☀️"],1:["meist klar","🌤️"],2:["wechselnd","⛅"],3:["bedeckt","☁️"],
+    45:["Nebel","🌫️"],48:["Reifnebel","🌫️"],51:["Niesel","🌦️"],53:["Niesel","🌦️"],55:["Niesel","🌦️"],
+    61:["Regen","🌧️"],63:["Regen","🌧️"],65:["starker Regen","🌧️"],66:["Eisregen","🌧️"],67:["Eisregen","🌧️"],
+    71:["Schnee","🌨️"],73:["Schnee","🌨️"],75:["starker Schnee","🌨️"],77:["Graupel","🌨️"],
+    80:["Schauer","🌦️"],81:["Schauer","🌦️"],82:["kräftige Schauer","🌦️"],
+    85:["Schneeschauer","🌨️"],86:["Schneeschauer","🌨️"],95:["Gewitter","⛈️"],96:["Gewitter","⛈️"],99:["Gewitter","⛈️"]};
+  function wmo(c){ return WMO[c] || ["wechselnd","⛅"]; }
+
+  /* ---------- Ideen ---------- */
+  var ART = { trail:{label:"Mantrailing",color:"#2e8b57"}, dummy:{label:"Dummytraining",color:"#27508f"},
+              spiel:{label:"Spiel",color:"#7ba428"}, ruhe:{label:"Drinnen",color:"#8a6d3b"} };
+
+  function span(m, lo, hi){ var a=Math.max(5,Math.round(m*lo)), b=Math.max(a+5,Math.round(m*hi)); return a+" bis "+b+" Minuten"; }
+
+  var IDEAS = [
+    /* Mantrailing */
+    {art:"trail", t:"Langer Trail bei feuchter Luft",
+     x:"Feuchte Luft hält die Geruchspartikel unten, wenig Wind verweht nichts. Leg 400 bis 800 Meter mit zwei Richtungswechseln. Spur 20 bis 30 Minuten altern lassen.",
+     d:function(m){ return span(m,0.5,0.9); },
+     f:function(c){ if(c.nose<62 || c.score<45) return null; return 60+c.nose*0.5; }},
+
+    {art:"trail", t:"Trail im Regen",
+     x:"Nasser Boden bindet den Geruch, der Hund arbeitet tiefer und ruhiger. Gute Gelegenheit, Nässe als Normalfall zu üben. Handtuch und Wechselleine einpacken.",
+     d:function(m){ return span(m,0.4,0.7); },
+     f:function(c){ if(c.prec<0.3 || c.temp<2 || c.temp>22 || c.code>=95) return null; return 88; }},
+
+    {art:"trail", t:"Kurztrail im Schatten",
+     x:"Bei Hitze wird die Spur schnell flüchtig und Dein Hund heizt sich beim Suchen stark auf. Halt den Trail auf 100 bis 200 Meter, komplett unter Bäumen, Wasser am Start und am Ziel.",
+     d:function(m){ return span(m,0.3,0.5); },
+     f:function(c){ if(c.effT<24 || c.score<30) return null; return 70+(c.effT-24)*2; }},
+
+    {art:"trail", t:"Windtrail für Fortgeschrittene",
+     x:"Der Wind zieht die Spur zur Seite. Dein Hund muss den Geruchskegel abarbeiten statt der Fußspur zu folgen. Kurz halten, sonst frustriert es. Nichts für den Aufbau.",
+     d:function(m){ return span(m,0.3,0.6); },
+     f:function(c){ if(c.gust<28 || c.score<45 || c.d.level==="beginner") return null; return 62; }},
+
+    {art:"trail", t:"Geruchsartikel und Differenzierung drinnen",
+     x:"Draußen geht heute wenig. Drinnen trotzdem Nase: drei Geruchsartikel auslegen, nur einer gehört zur Zielperson. Anzeigen üben, kurze Durchgänge, viel Pause.",
+     d:function(m){ return "3 mal 5 Minuten"; },
+     f:function(c){ if(c.score>=45 && c.code<95) return null; return 92; }},
+
+    {art:"trail", t:"Startritual und Anfangsmotivation",
+     x:"Ruhige Bedingungen sind gut für die Basis: Geschirr anlegen, Geruchsartikel anbieten, 50 Meter gerade Spur, klarer Abschluss. Sauberes Startritual zahlt sich später aus.",
+     d:function(m){ return span(m,0.3,0.5); },
+     f:function(c){ if(c.score<65 || c.d.level!=="beginner") return null; return 75; }},
+
+    /* Dummytraining */
+    {art:"dummy", t:"Wasserapport",
+     x:"Flaches Wasser kühlt und motiviert. Wirf so, dass Dein Hund nicht springen muss. Nach zwei bis drei Apporten Pause, sonst trinkt er beim Tragen zu viel.",
+     d:function(m){ return span(m,0.4,0.7); },
+     f:function(c){ if(c.effT<21 || c.score<30) return null; return c.water ? 96 : 58; }},
+
+    {art:"dummy", t:"Freiverlorensuche mit Wind",
+     x:"Der Wind arbeitet hier für Dich. Schick den Hund gegen den Wind ins Suchengebiet, dann nimmt er die Witterung von selbst auf. Zwei Dummies, klar abgegrenztes Feld.",
+     d:function(m){ return span(m,0.5,0.8); },
+     f:function(c){ if(c.gust<12 || c.gust>45 || c.score<45) return null; return 86; }},
+
+    {art:"dummy", t:"Markierungen auf offener Fläche",
+     x:"Gute Sicht, trockener Boden. Einzelmarkierung, dann Doppelmarkierung mit Blickrichtung halten. Achte auf Steadiness, der Hund bleibt bis zum Signal sitzen.",
+     d:function(m){ return span(m,0.5,0.8); },
+     f:function(c){ if(c.prec>=0.3 || !c.isDay || c.score<65) return null; return 80; }},
+
+    {art:"dummy", t:"Einweisen auf kurzer Distanz",
+     x:"Wenig Laufen, viel Kopfarbeit. 20 bis 30 Meter, klare Handzeichen, Richtungswechsel. Passt, wenn lange Runden heute keine gute Idee sind.",
+     d:function(m){ return span(m,0.4,0.7); },
+     f:function(c){ if(c.score>=80 || c.score<30) return null; return 74; }},
+
+    {art:"dummy", t:"Dummy im Schnee",
+     x:"Weißer Dummy im Schnee ist unfair, nimm einen orangen. Kurze Einheiten, zwischendurch Schnee aus den Ballen holen. Bei Streusalz danach Pfoten abspülen.",
+     d:function(m){ return span(m,0.3,0.6); },
+     f:function(c){ if(c.temp>1.5) return null; return 78; }},
+
+    {art:"dummy", t:"Ablage und Impulskontrolle drinnen",
+     x:"Flur oder Wohnzimmer reichen. Dummy sichtbar ablegen, Hund bleibt, Du gehst weg, Freigabe erst nach Blickkontakt. Baut Steadiness ohne einen Schritt vor die Tür.",
+     d:function(m){ return "4 mal 4 Minuten"; },
+     f:function(c){ if(c.score>=45) return null; return 84; }},
+
+    {art:"dummy", t:"Gedächtnisapport über zwei Stationen",
+     x:"Ideale Bedingungen für Anspruch: Dummy an zwei Stellen ablegen, ein Stück weitergehen, dann beide nacheinander abrufen. Reihenfolge vorgeben.",
+     d:function(m){ return span(m,0.5,0.9); },
+     f:function(c){ if(c.score<80 || c.d.level==="beginner") return null; return 82; }},
+
+    /* Spiel und Alltag */
+    {art:"spiel", t:"Futtersuche im Gras",
+     x:"Eine Handvoll Trockenfutter breit auswerfen und den Hund abgrasen lassen. Senkt den Puls, kostet fast keine Bewegung und passt fast immer dazwischen.",
+     d:function(m){ return span(m,0.2,0.4); },
+     f:function(c){ if(c.score<25) return null; return 55; }},
+
+    {art:"spiel", t:"Schnüffelteppich und Kartonsuche",
+     x:"Drinnen bleiben ist heute die richtige Entscheidung. Futter im Schnüffelteppich verstecken, dazu drei Kartons mit unterschiedlichem Inhalt. Zehn Minuten Nasenarbeit ermüden wie eine halbe Stunde Laufen.",
+     d:function(m){ return "10 bis 15 Minuten"; },
+     f:function(c){ if(c.score>=45) return null; return 80; }},
+
+    {art:"spiel", t:"Kühlpause mit gefrorenem Leckerli",
+     x:"Nassfutter oder Joghurt in einen Napf, einfrieren, im Schatten anbieten. Beschäftigt und kühlt von innen. Kein Eiswasser, das belastet den Kreislauf.",
+     d:function(m){ return "15 Minuten"; },
+     f:function(c){ if(c.effT<24) return null; return 72; }},
+
+    {art:"spiel", t:"Bachlauf und flaches Wasser",
+     x:"Waten statt Rennen. Kaltes Wasser über die Pfoten kühlt am besten, weit besser als Wasser über den Rücken. Danach Ohren trocken tupfen.",
+     d:function(m){ return span(m,0.4,0.7); },
+     f:function(c){ if(c.effT<21 || !c.water || c.score<30) return null; return 76; }},
+
+    {art:"spiel", t:"Zerrspiel mit klaren Regeln",
+     x:"Bei Kälte hält Bewegung mit Struktur warm. Aufforderung, Zerren, Aus, Pause. Nicht im Stehen frieren lassen, lieber kurze aktive Blöcke.",
+     d:function(m){ return span(m,0.3,0.6); },
+     f:function(c){ if(c.effC>3 || c.score<25) return null; return 68; }},
+
+    {art:"spiel", t:"Naturparcours am Wegrand",
+     x:"Baumstamm balancieren, unter Ästen durch, auf einen Stein steigen. Körpergefühl und Konzentration ohne Ausrüstung. Langsam arbeiten, nicht springen lassen.",
+     d:function(m){ return span(m,0.3,0.6); },
+     f:function(c){ if(c.score<65 || c.prec>=0.5) return null; return 63; }}
+  ];
+
+  function pickIdeas(c){
+    var scored = [];
+    IDEAS.forEach(function(it){
+      var v = it.f(c);
+      if(v!=null) scored.push({it:it, v:v});
+    });
+    scored.sort(function(a,b){ return b.v-a.v; });
+    var out = [], used = {};
+    ["trail","dummy"].forEach(function(art){
+      for(var i=0;i<scored.length;i++){
+        if(scored[i].it.art===art && !used[scored[i].it.t]){ out.push(scored[i]); used[scored[i].it.t]=1; break; }
+      }
+    });
+    for(var i=0;i<scored.length && out.length<4;i++){
+      if(!used[scored[i].it.t]){ out.push(scored[i]); used[scored[i].it.t]=1; }
+    }
+    out.sort(function(a,b){ return b.v-a.v; });
+    return out;
+  }
+
+  /* ---------- Daten ---------- */
+  function fail(msg){ $("err").textContent = msg; }
+
+  function search(){
+    var q = $("q").value.trim();
+    if(!q){ fail("Bitte einen Ortsnamen eingeben."); return; }
+    fail(""); $("hits").innerHTML = "";
+    fetch("https://geocoding-api.open-meteo.com/v1/search?count=6&language=de&format=json&name="+encodeURIComponent(q))
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if(!j.results || !j.results.length){ fail("Kein Ort gefunden. Schreibweise prüfen."); return; }
+        if(j.results.length===1){ pick(j.results[0]); return; }
+        j.results.forEach(function(r){
+          var b=document.createElement("button");
+          b.className="hit";
+          b.textContent = r.name + (r.admin1? ", "+r.admin1 : "") + " · " + r.country_code;
+          b.onclick=function(){ pick(r); };
+          $("hits").appendChild(b);
+        });
+      })
+      .catch(function(){ fail("Suche gerade nicht erreichbar. Später nochmal probieren."); });
+  }
+
+  function pick(r){
+    $("hits").innerHTML=""; $("q").value = r.name;
+    load(r.latitude, r.longitude, r.name + (r.admin1? ", "+r.admin1 : ""));
+  }
+
+  function useGeo(){
+    if(!navigator.geolocation){ fail("Standort ist in diesem Fenster nicht verfügbar. Nutze die Suche."); return; }
+    fail("");
+    navigator.geolocation.getCurrentPosition(
+      function(p){ load(p.coords.latitude, p.coords.longitude, "Dein Standort"); },
+      function(){ fail("Standort wurde nicht freigegeben. Nutze die Suche."); },
+      {timeout:8000});
+  }
+
+  function load(lat, lon, label, keepMins){
+    fail("");
+    $("main").innerHTML = '<p class="empty">Lade Daten für '+esc(label)+' …</p>';
+    var wx = "https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+
+      "&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,shortwave_radiation,uv_index,is_day"+
+      "&current=temperature_2m,apparent_temperature,weather_code&timezone=auto&forecast_days=7&wind_speed_unit=kmh";
+    var aq = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude="+lat+"&longitude="+lon+
+      "&hourly=european_aqi,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen&timezone=auto&forecast_days=5";
+    Promise.all([
+      fetch(wx).then(function(r){return r.json();}),
+      fetch(aq).then(function(r){return r.json();}).catch(function(){ return null; })
+    ]).then(function(res){
+      var w = res[0], a = res[1];
+      if(!w || !w.hourly){ fail("Wetterdaten kamen unvollständig zurück."); return; }
+      state.lat = lat; state.lon = lon;
+      build(w, a, label, keepMins);
+      loadPlaces();
+    }).catch(function(){
+      fail("Daten konnten nicht geladen werden. Verbindung prüfen.");
+      $("main").innerHTML = '<p class="empty">Kein Ergebnis.</p>';
+    });
+  }
+
+  function build(w, a, label, keepMins){
+    var H = w.hourly, n = H.time.length, aqiMap = {}, polMap = {};
+    if(a && a.hourly){
+      for(var i=0;i<a.hourly.time.length;i++){
+        aqiMap[a.hourly.time[i]] = a.hourly.european_aqi ? a.hourly.european_aqi[i] : null;
+        polMap[a.hourly.time[i]] = {
+          Erle: a.hourly.alder_pollen ? a.hourly.alder_pollen[i] : null,
+          Birke: a.hourly.birch_pollen ? a.hourly.birch_pollen[i] : null,
+          "Gräser": a.hourly.grass_pollen ? a.hourly.grass_pollen[i] : null,
+          "Beifuß": a.hourly.mugwort_pollen ? a.hourly.mugwort_pollen[i] : null,
+          Olive: a.hourly.olive_pollen ? a.hourly.olive_pollen[i] : null,
+          Ambrosia: a.hourly.ragweed_pollen ? a.hourly.ragweed_pollen[i] : null
+        };
+      }
+    }
+    var hrs = [];
+    for(var k=0;k<n;k++){
+      var t = H.time[k];
+      hrs.push({ t:t, hour:parseInt(t.slice(11,13),10), day:t.slice(0,10),
+        temp:H.temperature_2m[k], app:H.apparent_temperature[k], rh:H.relative_humidity_2m[k],
+        prec:H.precipitation[k], code:H.weather_code[k], wind:H.wind_speed_10m[k], gust:H.wind_gusts_10m[k],
+        rad:H.shortwave_radiation[k], uv:H.uv_index[k], isDay:H.is_day[k],
+        aqi:(aqiMap[t]===undefined?null:aqiMap[t]), pollen:polMap[t]||null });
+    }
+    var cur = (w.current && w.current.time) ? w.current.time.slice(0,13)+":00" : null;
+    var idx = 0;
+    for(var j=0;j<hrs.length;j++){ if(hrs[j].t===cur){ idx=j; break; } }
+    state.place=label; state.hours=hrs; state.nowIdx=idx; state.sel=idx; state.viewDay=hrs[idx].day;
+    if(!keepMins){
+      var rec = minutes(scoreHour(hrs[idx],dog()).score, dog());
+      $("mins").value = Math.max(10, Math.round(rec/5)*5);
+      $("minLbl").textContent = $("mins").value;
+    }
+    render();
+  }
+
+  /* ---------- Ausgabe ---------- */
+  function render(){
+    if(!state.hours.length) return;
+    var d = dog(), hrs = state.hours, now = state.nowIdx;
+    var isToday = state.viewDay === hrs[now].day;
+
+    var win = [];
+    for(var i=0;i<hrs.length;i++){
+      if(hrs[i].day!==state.viewDay) continue;
+      if(isToday){ if(i>=now-2 && hrs[i].hour<=22) win.push(i); }
+      else if(hrs[i].hour>=6 && hrs[i].hour<=22) win.push(i);
+    }
+    if(!win.length) return;
+    if(win.indexOf(state.sel)<0) state.sel = isToday ? now : win[Math.min(4,win.length-1)];
+
+    var scored = win.map(function(i){ var s=scoreHour(hrs[i],d); s.i=i; return s; });
+    var refIdx = isToday ? now : state.sel;
+    var refS = scoreHour(hrs[refIdx], d), nb = bandOf(refS.score), mins = minutes(refS.score, d);
+    var nm = d.name || "Dein Hund";
+    var fut = scored.filter(function(s){ return isToday ? s.i>=now : true; });
+    var best = bestRun(fut);
+
+    var html = '<div class="eyebrow">'+esc(state.place)+(isToday?"":" · "+wd(hrs[refIdx].day,true))+
+               (d.name? " · "+esc(d.name)+", "+esc(d.breed) : " · "+esc(d.breed))+'</div>';
+    html += '<div class="now"><div class="temp">'+tv(hrs[refIdx].app)+'°</div>';
+    html += '<span class="badge" style="background:'+nb.color+'">'+nb.name+'</span>';
+    html += '<span class="sub" style="margin:0">'+wmo(hrs[refIdx].code)[0]+' · Luft '+tv(hrs[refIdx].temp)+' '+us()+
+            ' · Boden '+tv(refS.pav)+' '+us()+' · Böen '+Math.round(hrs[refIdx].gust)+' km/h</span></div>';
+    html += '<p class="verdict">'+verdictText(refS, mins, nm)+'</p>';
+
+    html += '<div class="band">';
+    scored.forEach(function(s){
+      var b = bandOf(s.score), past = isToday && s.i < now;
+      html += '<button class="col'+(past?" past":"")+(s.i===state.sel?" sel":"")+'" data-i="'+s.i+'" style="background:'+b.color+
+              '" aria-label="'+hh(hrs[s.i].hour)+' Uhr, '+b.name+'"><span>'+tv(hrs[s.i].app)+'°</span></button>';
+    });
+    html += '</div><div class="ticks">';
+    scored.forEach(function(s,k){
+      var lbl = (k%2===0 || scored.length<=12) ? hh(hrs[s.i].hour) : "";
+      if(isToday && s.i===now) lbl = "jetzt";
+      html += '<div class="tick">'+lbl+'</div>';
+    });
+    html += '</div>';
+
+    if(best){
+      html += '<div class="window"><div>Bestes Fenster</div><div><b>'+hh(hrs[best.from].hour)+':00 bis '+
+              hh(hrs[best.to].hour+1)+':00 Uhr</b> · '+bandOf(best.avg).name.toLowerCase()+' · rund '+
+              minutes(best.avg,d)+' Minuten am Stück</div></div>';
+    } else {
+      html += '<div class="window"><div>Hinweis</div><div>Kein entspanntes Fenster. Kurze Löserunden, Rest über Nasenarbeit abfangen.</div></div>';
+    }
+    html += '<div class="legend">';
+    BANDS.forEach(function(b){ html += '<span><i style="background:'+b.color+'"></i>'+b.name+'</span>'; });
+    html += '</div>';
+
+    $("main").innerHTML = html;
+    Array.prototype.forEach.call($("main").querySelectorAll(".col"), function(el){
+      el.addEventListener("click", function(){ state.sel = parseInt(el.getAttribute("data-i"),10); render(); });
+    });
+
+    $("head").textContent = d.name ? ("Wann kann "+d.name+" raus?") : "Wann könnt ihr raus?";
+    renderBreedNote(d);
+    renderDetail(d);
+    renderIdeas(d, refS, refIdx);
+    renderDays(d);
+    renderPollen();
+    renderPlaces();
+    updateShare();
+  }
+
+  function verdictText(s, mins, nm){
+    var r = topReasons(s.pen), lead;
+    if(s.score>=80) lead = nm+" kann raus. Rund <strong>"+mins+" Minuten</strong> sind entspannt drin.";
+    else if(s.score>=65) lead = "Passt. <strong>"+mins+" Minuten</strong> sind okay, Schatten mitnehmen.";
+    else if(s.score>=45) lead = "Kurz halten. Maximal <strong>"+mins+" Minuten</strong>, Tempo raus.";
+    else if(s.score>=25) lead = "Nur das Nötigste. <strong>"+mins+" Minuten</strong> zum Lösen, dann rein.";
+    else lead = "Bitte drinnen bleiben. Nur <strong>"+mins+" Minuten</strong> vor die Tür.";
+    if(r.length) lead += " Grund: "+r.map(function(x){ return x.label+" ("+x.val+")"; }).join(" und ")+".";
+    return lead;
+  }
+
+  function bestRun(list){
+    if(!list.length) return null;
+    var best=null, i=0;
+    while(i<list.length){
+      if(list[i].score>=65){
+        var j=i, sum=0;
+        while(j<list.length && list[j].score>=65){ sum+=list[j].score; j++; }
+        var len=j-i, avg=sum/len, rank=len*100+avg;
+        if(!best || rank>best.rank) best={from:list[i].i,to:list[j-1].i,avg:avg,rank:rank,len:len};
+        i=j;
+      } else i++;
+    }
+    return best;
+  }
+
+  function renderBreedNote(d){
+    var bits = [];
+    if(d.brachy>=3) bits.push("kurze Nase, kühlt sich beim Hecheln kaum ab");
+    else if(d.brachy===2) bits.push("kurze Nase, Hitze wird schneller kritisch");
+    if(d.low) bits.push("kurze Beine, der Bauch liegt nah am heißen Belag");
+    if(d.coat===2 && d.hardy) bits.push("dichtes Unterfell, kältefest, staut aber Wärme");
+    else if(d.coat===2) bits.push("dichtes Fell, staut Wärme");
+    else if(d.coat===0) bits.push("kurzes Fell, friert früh");
+    if(d.size==="s" && d.coat<2) bits.push("klein, kühlt schnell aus");
+    if(d.size==="l" && d.brachy===0 && d.coat<2) bits.push("große Masse, gibt Wärme langsamer ab");
+    if(d.age==="puppy") bits.push("Welpe, kurze Einheiten");
+    if(d.age==="senior") bits.push("Senior, längere Pausen");
+    if(d.build==="heavy") bits.push("Übergewicht erhöht die Hitzelast");
+    if(d.build==="lean") bits.push("wenig Fettpolster, friert früher");
+    $("breedNote").textContent = bits.length ? (d.breed+": "+bits.join(". ")+".") : (d.breed+": keine besonderen Risiken hinterlegt.");
+  }
+
+  function renderDetail(d){
+    var h = state.hours[state.sel];
+    if(!h){ $("detail").hidden=true; return; }
+    var s = scoreHour(h,d), b = bandOf(s.score);
+    var html = '<div class="eyebrow">Stunde im Detail</div>';
+    html += '<h2 style="margin-top:4px">'+hh(h.hour)+':00 Uhr · <span style="color:'+b.color+'">'+b.name+'</span></h2>';
+    html += '<p class="sub">Empfehlung: rund '+minutes(s.score,d)+' Minuten. Index '+s.score+' von 100. Nasenwetter '+
+            noseScore(h)+' von 100, '+noseWord(noseScore(h))+'.</p><div class="factors">';
+    ["hitze","boden","kaelte","luft","wind","regen"].forEach(function(k){
+      var f = s.pen[k], col = f.p>30 ? "#a32020" : (f.p>10 ? "#d2601a" : "var(--ink)");
+      html += '<div class="f"><div class="k">'+f.label+'</div><div class="v" style="color:'+col+'">'+esc(f.val)+'</div><div class="n">'+
+              (f.p<2?"kein Thema":(f.p<10?"leicht":(f.p<30?"spürbar":"kritisch")))+'</div></div>';
+    });
+    $("detail").innerHTML = html+'</div>';
+    $("detail").hidden = false;
+  }
+
+  function renderIdeas(d, refS, refIdx){
+    var h = state.hours[refIdx], n = noseScore(h);
+    var water = state.places.some(function(p){ return p.cat==="water"; });
+    var c = { score:refS.score, effT:refS.effT, effC:refS.effC, pav:refS.pav, temp:h.temp, app:h.app,
+              rh:h.rh, gust:h.gust||h.wind, prec:h.prec, code:h.code, rad:h.rad, isDay:h.isDay,
+              aqi:h.aqi, nose:n, water:water, d:d, min:minutes(refS.score,d) };
+    var list = pickIdeas(c);
+    var html = "";
+    list.forEach(function(o){
+      var a = ART[o.it.art];
+      html += '<div class="idea"><span class="tag" style="background:'+a.color+'">'+a.label+'</span>';
+      html += '<h3>'+esc(o.it.t)+'</h3><p>'+esc(o.it.x)+'</p><div class="dur">'+esc(o.it.d(c.min))+'</div></div>';
+    });
+    $("ideas").innerHTML = html;
+    var windTxt = c.gust>=28 ? "Der Wind stört die Spur, hilft aber bei der Freiverlorensuche." :
+                  (c.gust<8 ? "Kaum Wind, die Spur bleibt liegen." : "Mäßiger Wind, für beides brauchbar.");
+    $("ideasHint").textContent = "Nasenwetter "+n+" von 100, "+noseWord(n)+". "+windTxt;
+    $("ideasCard").hidden = false;
+  }
+
+  var WD = ["So","Mo","Di","Mi","Do","Fr","Sa"];
+  function wd(dayStr, long){
+    var p = dayStr.split("-"), dt = new Date(+p[0], +p[1]-1, +p[2]);
+    var s = WD[dt.getDay()];
+    return long ? s+" "+(+p[2])+"."+(+p[1])+"." : s;
+  }
+
+  function renderDays(d){
+    var hrs = state.hours, byDay = {}, order = [];
+    hrs.forEach(function(h){ if(!byDay[h.day]){ byDay[h.day]=[]; order.push(h.day); } byDay[h.day].push(h); });
+    var today = hrs[state.nowIdx].day, html = "";
+    order.slice(0,7).forEach(function(day){
+      var all = byDay[day], act = all.filter(function(h){ return h.hour>=6 && h.hour<=21; });
+      if(!act.length) return;
+      var sc = act.map(function(h){ var s=scoreHour(h,d); s.h=h; return s; });
+      var tmax=-99, tmin=99, codes={};
+      all.forEach(function(h){ if(h.temp>tmax) tmax=h.temp; if(h.temp<tmin) tmin=h.temp; });
+      var vals = sc.map(function(s){ return s.score; }).sort(function(a,b){ return a-b; });
+      var mid = Math.floor(vals.length/2);
+      var typ = vals.length%2 ? vals[mid] : Math.round((vals[mid-1]+vals[mid])/2);
+      act.forEach(function(h){ codes[h.code]=(codes[h.code]||0)+1; });
+      var top=0, cnt=-1;
+      for(var k in codes){ if(codes[k]>cnt || (+k>=95 && codes[k]>0)){ if(+k>=95){ top=+k; break; } cnt=codes[k]; top=+k; } }
+      var seq = sc.map(function(s,i){ return {score:s.score, i:i}; });
+      if(day===today){ seq = seq.filter(function(x){ return act[x.i].hour >= hrs[state.nowIdx].hour; }); }
+      var run = null, i2=0;
+      while(i2<seq.length){
+        if(seq[i2].score>=65){ var j=i2,sum=0; while(j<seq.length && seq[j].score>=65){ sum+=seq[j].score; j++; }
+          var len=j-i2, rank=len*100+sum/len;
+          if(!run || rank>run.rank) run={a:act[seq[i2].i].hour, b:act[seq[j-1].i].hour+1, rank:rank};
+          i2=j; } else i2++;
+      }
+      var b = bandOf(typ), w = wmo(top);
+      html += '<button class="day" data-day="'+day+'"'+(day===state.viewDay?' style="border-color:var(--cobalt)"':'')+'>';
+      html += '<div class="wd">'+(day===today?"heute":wd(day,false))+'</div>';
+      html += '<div class="ico">'+w[1]+'</div>';
+      html += '<div class="tt">'+tv(tmax)+'° <em>'+tv(tmin)+'°</em></div>';
+      html += '<div class="bar" style="background:'+b.color+'"></div>';
+      html += '<div class="win">'+(run? hh(run.a)+" bis "+hh(run.b)+" Uhr" : "kein gutes Fenster")+'</div></button>';
+    });
+    $("days").innerHTML = html;
+    Array.prototype.forEach.call($("days").querySelectorAll(".day"), function(el){
+      el.addEventListener("click", function(){ state.viewDay = el.getAttribute("data-day"); state.sel = -1; render(); });
+    });
+    $("daysCard").hidden = false;
+  }
+
+  function renderPollen(){
+    var h = state.hours[state.sel];
+    if(!h || !h.pollen){ $("pollen").innerHTML = '<p class="empty" style="margin-top:10px">Für diese Region gibt es keine Pollendaten.</p>'; return; }
+    var rows = "", any=false;
+    for(var k in h.pollen){
+      var v = h.pollen[k];
+      if(v==null) continue;
+      any=true;
+      var lvl = v<10?"keine":(v<30?"gering":(v<60?"mittel":(v<100?"hoch":"sehr hoch")));
+      var col = v<30?"var(--ink)":(v<60?"#e0a020":(v<100?"#d2601a":"#a32020"));
+      rows += '<tr><td>'+k+'</td><td style="color:'+col+';font-weight:600">'+lvl+'</td></tr>';
+    }
+    $("pollen").innerHTML = any ? '<table>'+rows+'</table>' : '<p class="empty" style="margin-top:10px">Für diese Region gibt es keine Pollendaten.</p>';
+  }
+
+  /* ---------- Karte und Orte ---------- */
+  function dist(aLat,aLon,bLat,bLon){
+    var R=6371000, p=Math.PI/180;
+    var dLat=(bLat-aLat)*p, dLon=(bLon-aLon)*p;
+    var x=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(aLat*p)*Math.cos(bLat*p)*Math.sin(dLon/2)*Math.sin(dLon/2);
+    return Math.round(2*R*Math.asin(Math.sqrt(x)));
+  }
+  function radiusM(){ return Math.min(5000, Math.max(400, Math.round(parseInt($("mins").value,10)/2*66))); }
+
+  function catOf(tags){
+    if(!tags) return null;
+    if(tags.leisure==="dog_park") return "dog";
+    if(tags.leisure==="park") return "park";
+    if(tags.leisure==="nature_reserve") return "res";
+    if(tags.landuse==="forest" || tags.natural==="wood") return "wood";
+    if(tags.natural==="water") return "water";
+    return null;
+  }
+
+  var OVERPASS = ["https://overpass-api.de/api/interpreter",
+                  "https://overpass.kumi.systems/api/interpreter",
+                  "https://overpass.private.coffee/api/interpreter"];
+  function overpass(q, i){
+    if(i>=OVERPASS.length) return Promise.reject(new Error("alle Server belegt"));
+    return fetch(OVERPASS[i], {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"},
+                               body:"data="+encodeURIComponent(q)})
+      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .catch(function(){ return overpass(q, i+1); });
+  }
+
+  function loadPlaces(){
+    if(state.lat==null) return;
+    var R = radiusM(), lat = state.lat, lon = state.lon;
+    var around = "(around:"+R+","+lat+","+lon+")";
+    var q = "[out:json][timeout:25];("+
+      'nwr["leisure"="dog_park"]'+around+";"+
+      'nwr["leisure"="park"]'+around+";"+
+      'nwr["leisure"="nature_reserve"]'+around+";"+
+      'nwr["landuse"="forest"]'+around+";"+
+      'nwr["natural"="wood"]'+around+";"+
+      'nwr["natural"="water"]'+around+";"+
+      ");out center 120;";
+    $("mapCard").hidden = false;
+    $("places").innerHTML = '<p class="empty">Suche Grünflächen im Umkreis …</p>';
+    overpass(q, 0)
+      .then(function(j){
+        var seen = {}, out = [];
+        (j.elements||[]).forEach(function(e){
+          var c = catOf(e.tags); if(!c) return;
+          var la = e.lat || (e.center && e.center.lat), lo = e.lon || (e.center && e.center.lon);
+          if(la==null) return;
+          var nm = (e.tags.name || CAT[c].label);
+          var key = c+"|"+nm+"|"+la.toFixed(3);
+          if(seen[key]) return; seen[key]=1;
+          out.push({cat:c, name:nm, lat:la, lon:lo, m:dist(lat,lon,la,lo), named:!!e.tags.name});
+        });
+        state.places = out;
+        drawMap();
+        renderPlaces();
+        if(state.hours.length) render();
+      })
+      .catch(function(){
+        state.places = [];
+        $("places").innerHTML = '<p class="empty">Die Ortssuche von OpenStreetMap antwortet gerade nicht. Karte funktioniert trotzdem.</p>';
+        drawMap();
+      });
+  }
+
+  function sortPlaces(){
+    var h = state.hours[state.sel] || state.hours[state.nowIdx];
+    var d = dog(), hot = h ? (scoreHour(h,d).effT >= 22) : false;
+    var cold = h ? (scoreHour(h,d).effC <= 2) : false;
+    var rank = { dog:1, park:2, wood:3, water:4, res:5 };
+    if(hot) rank = { wood:1, water:2, dog:3, park:4, res:5 };
+    if(cold) rank = { dog:1, park:2, water:4, wood:3, res:5 };
+    return state.places.slice().sort(function(a,b){
+      if(a.named!==b.named) return a.named?-1:1;
+      if(rank[a.cat]!==rank[b.cat]) return rank[a.cat]-rank[b.cat];
+      return a.m-b.m;
+    });
+  }
+
+  function drawMap(){
+    if(typeof L === "undefined"){ $("map").innerHTML = '<p class="empty" style="padding:16px">Die Kartenbibliothek wurde nicht geladen. Die Liste unten funktioniert trotzdem.</p>'; return; }
+    if(!state.map){
+      state.map = L.map("map", {scrollWheelZoom:false}).setView([state.lat, state.lon], 14);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:18, attribution:"© OpenStreetMap"}).addTo(state.map);
+      state.layer = L.layerGroup().addTo(state.map);
+    }
+    state.layer.clearLayers();
+    if(state.circle) state.map.removeLayer(state.circle);
+    state.circle = L.circle([state.lat, state.lon], {radius:radiusM(), color:"#27508f", weight:1, fillOpacity:.05}).addTo(state.map);
+    L.circleMarker([state.lat, state.lon], {radius:7, color:"#15201a", fillColor:"#15201a", fillOpacity:1}).addTo(state.layer).bindPopup("Start");
+    sortPlaces().slice(0,40).forEach(function(p){
+      L.circleMarker([p.lat, p.lon], {radius:6, color:"#fff", weight:2, fillColor:CAT[p.cat].color, fillOpacity:.95})
+        .addTo(state.layer)
+        .bindPopup("<b>"+esc(p.name)+"</b><br>"+CAT[p.cat].label+" · "+fmtDist(p.m));
+    });
+    state.map.setView([state.lat, state.lon], radiusM()>2500?12:(radiusM()>1200?13:14));
+    setTimeout(function(){ state.map.invalidateSize(); }, 80);
+  }
+
+  function fmtDist(m){
+    var min = Math.round(m/66);
+    return (m<1000 ? m+" m" : (m/1000).toFixed(1)+" km") + " · " + min + " min";
+  }
+
+  function renderPlaces(){
+    if(!state.places.length) return;
+    var list = sortPlaces().slice(0,10), html = "";
+    list.forEach(function(p){
+      html += '<div class="place"><i style="background:'+CAT[p.cat].color+'"></i><span>'+esc(p.name)+
+              ' <span style="color:var(--ink-soft)">'+CAT[p.cat].label+'</span></span><span class="d">'+fmtDist(p.m)+'</span></div>';
+    });
+    var h = state.hours[state.sel] || state.hours[state.nowIdx];
+    var tip = "";
+    if(h){
+      var s = scoreHour(h, dog());
+      if(s.effT>=22) tip = "Heute zählt Schatten. Wald und Wasser stehen oben, Asphalt meiden.";
+      else if(s.effC<=2) tip = "Heute zählt Bewegung ohne Stehenbleiben. Offene Wege und Parks stehen oben.";
+      else tip = "Sortiert nach Nutzen für heute und Entfernung.";
+    }
+    $("places").innerHTML = '<p class="sub" style="margin:0 0 6px">'+tip+' In Schutzgebieten gilt oft Leinenpflicht.</p>'+html;
+    $("mapCard").hidden = false;
+  }
+
+  /* ---------- Rundstrecke ---------- */
+  var PACE = 66;            /* Meter pro Minute, etwa 4 km/h mit Hund */
+  var routeBearing = 40;
+  var routeLine = null;
+
+  function toRad(x){ return x*Math.PI/180; }
+  function toDeg(x){ return x*180/Math.PI; }
+  function destPoint(lat, lon, brg, dm){
+    var R=6371000, d=dm/R, b=toRad(brg), p1=toRad(lat), l1=toRad(lon);
+    var p2=Math.asin(Math.sin(p1)*Math.cos(d)+Math.cos(p1)*Math.sin(d)*Math.cos(b));
+    var l2=l1+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(p1), Math.cos(d)-Math.sin(p1)*Math.sin(p2));
+    return [toDeg(p2), ((toDeg(l2)+540)%360)-180];
+  }
+  function bearingTo(lat1,lon1,lat2,lon2){
+    var p1=toRad(lat1), p2=toRad(lat2), dl=toRad(lon2-lon1);
+    var y=Math.sin(dl)*Math.cos(p2);
+    var x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);
+    return (toDeg(Math.atan2(y,x))+360)%360;
+  }
+
+  /* Schleife, die am Start beginnt und endet. Der Mittelpunkt liegt eine
+     halbe Schleifenbreite entfernt, drei Wegpunkte spannen den Kreis auf. */
+  function loopPoints(lat, lon, brg, r){
+    var c = destPoint(lat, lon, brg, r);
+    var back = (brg+180)%360;
+    var w = [];
+    [90,180,270].forEach(function(off){ w.push(destPoint(c[0], c[1], (back+off)%360, r)); });
+    return w;
+  }
+
+  function targetPlace(need2r){
+    var list = sortPlaces().filter(function(p){ return p.named && p.m>need2r*0.45 && p.m<need2r*1.6; });
+    if(!list.length) return null;
+    list.sort(function(a,b){ return Math.abs(a.m-need2r)-Math.abs(b.m-need2r); });
+    return list[0];
+  }
+
+  function suggestRoute(rotate){
+    if(state.lat==null) return;
+    if(rotate) routeBearing = (routeBearing+73)%360;
+    var mins = parseInt($("mins").value,10);
+    var target = mins*PACE;
+    var r = target/(2*Math.PI*1.18);
+    var via = rotate ? null : targetPlace(2*r);
+    if(via) routeBearing = bearingTo(state.lat, state.lon, via.lat, via.lon);
+    $("routeInfo").textContent = "Suche eine Runde …";
+    tryRoute(r, target, 0, via);
+  }
+
+  function tryRoute(r, target, attempt, via){
+    var w = loopPoints(state.lat, state.lon, routeBearing, r);
+    var pts = [[state.lon,state.lat]];
+    w.forEach(function(x){ pts.push([x[1],x[0]]); });
+    pts.push([state.lon,state.lat]);
+    var url = "https://brouter.de/brouter?lonlats="+pts.map(function(p){ return p[0].toFixed(5)+","+p[1].toFixed(5); }).join("|")+
+              "&profile=hiking-beta&alternativeidx=0&format=geojson";
+    fetch(url).then(function(res){ return res.json(); }).then(function(j){
+      var f = j.features && j.features[0];
+      if(!f) throw new Error("leer");
+      var len = parseInt(f.properties["track-length"],10);
+      if(attempt<3 && (len<target*0.82 || len>target*1.2)){
+        var scale = Math.max(0.5, Math.min(2, target/len));
+        tryRoute(r*scale, target, attempt+1, via);
+        return;
+      }
+      drawRoute(f.geometry.coordinates, len, via);
+    }).catch(function(){
+      $("routeInfo").textContent = "Der Routendienst antwortet nicht. Versuch es gleich nochmal.";
+    });
+  }
+
+  function drawRoute(coords, len, via){
+    var d = dog();
+    var h = state.hours[state.sel] || state.hours[state.nowIdx];
+    var safe = h ? minutes(scoreHour(h,d).score, d) : 60;
+    var walkMin = Math.round(len/PACE);
+    if(state.map && typeof L !== "undefined"){
+      if(routeLine) state.map.removeLayer(routeLine);
+      routeLine = L.polyline(coords.map(function(c){ return [c[1],c[0]]; }),
+        {color:"#27508f", weight:5, opacity:.85}).addTo(state.map);
+      state.map.fitBounds(routeLine.getBounds(), {padding:[24,24]});
+    }
+    var txt = (len/1000).toFixed(1)+" km · rund "+walkMin+" min";
+    if(via) txt += " · über "+via.name;
+    if(walkMin > safe*1.15) txt += ". Achtung, das ist länger als die heute empfohlenen "+safe+" Minuten.";
+    $("routeInfo").textContent = txt;
+  }
+
+  /* ---------- Teilen ---------- */
+  function shareLink(){
+    var d = dog(), u = [];
+    if(state.place) u.push("o="+encodeURIComponent(state.place));
+    if(state.lat!=null){ u.push("lat="+state.lat.toFixed(4)); u.push("lon="+state.lon.toFixed(4)); }
+    u.push("r="+encodeURIComponent(breed().n));
+    if(d.name) u.push("n="+encodeURIComponent(d.name));
+    u.push("a="+$("dage").value); u.push("b="+$("dbuild").value); u.push("l="+$("dlevel").value);
+    u.push("u="+UNIT); u.push("m="+$("mins").value);
+    var base = location.href.split("#")[0].split("?")[0];
+    return base+"?"+u.join("&");
+  }
+  function updateShare(){
+    if(state.lat==null) return;
+    $("shareUrl").value = shareLink();
+    $("shareCard").hidden = false;
+  }
+  function applyParams(){
+    var p = new URLSearchParams(location.search);
+    if(p.get("u")==="F"){ UNIT="F"; $("unit").textContent="°F"; }
+    var rp = p.get("r");
+    if(rp!=null){
+      if(/^[0-9]+$/.test(rp)){ if($("dbreed").options[rp]) $("dbreed").value = rp; }
+      else { for(var bi=0;bi<BREEDS.length;bi++){ if(BREEDS[bi].n===rp){ $("dbreed").value = bi; break; } } }
+    }
+    if(p.get("n")) $("dname").value = p.get("n");
+    ["a:dage","b:dbuild","l:dlevel"].forEach(function(pair){
+      var k=pair.split(":")[0], id=pair.split(":")[1];
+      if(p.get(k)) $(id).value = p.get(k);
+    });
+    if(p.get("m")){ $("mins").value = p.get("m"); $("minLbl").textContent = p.get("m"); }
+    var la=parseFloat(p.get("lat")), lo=parseFloat(p.get("lon"));
+    if(!isNaN(la) && !isNaN(lo)){
+      var nm = p.get("o") || "Geteilter Ort";
+      $("q").value = nm;
+      load(la, lo, nm, true);
+      return true;
+    }
+    return false;
+  }
+
+  /* ---------- Events ---------- */
+  $("go").addEventListener("click", search);
+  $("geo").addEventListener("click", useGeo);
+  $("q").addEventListener("keydown", function(e){ if(e.key==="Enter") search(); });
+  fillBreeds();
+  ["dname","dbreed","dage","dbuild","dlevel"].forEach(function(id){
+    $(id).addEventListener("change", function(){ if(state.hours.length) render(); });
+    $(id).addEventListener("input", function(){ if(state.hours.length) render(); });
+  });
+  $("mins").addEventListener("input", function(){
+    $("minLbl").textContent = $("mins").value;
+    if(state.map && state.circle) state.circle.setRadius(radiusM());
+    updateShare();
+  });
+  $("reload").addEventListener("click", function(){ loadPlaces(); });
+  $("route").addEventListener("click", function(){ suggestRoute(false); });
+  $("route2").addEventListener("click", function(){ suggestRoute(true); });
+  $("unit").addEventListener("click", function(){
+    UNIT = (UNIT==="C") ? "F" : "C";
+    $("unit").textContent = us();
+    if(state.hours.length) render();
+  });
+  $("shareBtn").addEventListener("click", function(){
+    var url = shareLink();
+    $("shareUrl").value = url;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url)
+        .then(function(){ $("shareNote").textContent = "Kopiert."; })
+        .catch(function(){ $("shareUrl").select(); $("shareNote").textContent = "Markiert. Kopier ihn mit Strg C."; });
+    } else {
+      $("shareUrl").select();
+      $("shareNote").textContent = "Markiert. Kopier ihn mit Strg C.";
+    }
+  });
+  try{ applyParams(); }catch(e){}
+})();
+</script>
+</body>
+</html>
